@@ -1,9 +1,17 @@
 import {add,empty} from './public/data.js';
 
+const platforms = new Map([
+  ['openai','OpenAI'],['kimi','Kimi'],['anthropic','Anthropic'],['gemini','Gemini'],
+  ['grok','Grok'],['antigravity','Antigravity'],['opencode_go','OpenCode Go'],['command_code','Command Code']
+]);
+
 function normalize(row,upstream) {
   for (const k of ['ts','raw','output','hits','writes']) row[k] = Number(row[k]);
   const cache = row.hits + row.writes;
   row.input = row.raw + (upstream || cache > row.raw ? cache : 0);
+  const provider = row.provider?.trim() || '未关联';
+  const alias = provider.replace(/^[^\p{L}\p{N}]+/u,'').toLowerCase().replace(/[ -]/g,'_');
+  row.provider = platforms.get(alias) ?? provider;
   return row;
 }
 
@@ -36,10 +44,11 @@ function match(entries,usage,routes) {
 }
 
 function accumulator(from,step) {
-  const pairs = new Map(), trend = new Map(), rates = new Map();
+  const pairs = new Map(), trend = new Map(), rates = new Map(), providers = new Map();
   function record(source,entry,sample=entry,forwarded=false) {
     const {ts,kid,label,ok} = entry;
     const {model,raw,input,output,hits,writes} = sample;
+    if (input + output > 0) providers.set(sample.provider,(providers.get(sample.provider) ?? 0) + input + output);
     const matched = entry !== sample;
     // 已知转发但匹配不确定时，不把下游握手延迟混进上游首字/TPS。
     const reliable = ok && (!forwarded || matched);
@@ -71,7 +80,8 @@ function accumulator(from,step) {
       const mid = Math.floor(values.length / 2);
       return [model,values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2];
     }));
-    return {pairs:[...pairs.values()],trend:[...trend.values()],p50};
+    const shares = [...providers].map(([name,total])=>({name,total})).sort((a,b)=>b.total-a.total);
+    return {pairs:[...pairs.values()],trend:[...trend.values()],p50,providers:shares};
   }
   return {record,result};
 }

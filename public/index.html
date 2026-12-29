@@ -36,16 +36,14 @@
   <div id="warning" role="alert" hidden></div>
   <div id="board" hidden>
     <div id="metrics"></div>
-    <div class="charts">
-      <section class="trend"><div class="head"><h2 data-pixel="trend">Token 使用趋势</h2><div id="legend"></div></div><div id="plot"></div></section>
-      <section><div class="head"><h2 data-pixel="rank">模型消耗排行</h2><select id="top" aria-label="排行数量"><option>Top 5</option><option selected>Top 10</option><option>Top 20</option><option>Top 50</option></select></div><div id="ranking"></div></section>
-    </div>
     <div class="shares">
-      <section><div class="head"><h2 data-pixel="key">Key 用量占比</h2><small id="keyCount"></small></div><div id="keys" class="pie"></div></section>
       <section><div class="head"><h2 data-pixel="model">模型用量占比</h2><small>Top 20</small></div><div id="models" class="pie"></div></section>
+      <section class="compact"><h2>Key 用量占比</h2><div id="keys"></div></section>
+      <section class="compact"><h2>Provider 用量占比</h2><div id="providers"></div></section>
     </div>
     <section><div class="head"><h2 data-pixel="table">实际模型明细</h2><div id="views" class="segments"><button data-view="usage" aria-pressed="true">用量</button><button data-view="speed">性能与成功率</button><button data-view="full">全部</button></div></div>
       <div id="details" class="scroll"></div></section>
+    <section><div class="head"><h2 data-pixel="trend">Token 使用趋势</h2><div id="legend"></div></div><div id="plot"></div></section>
     <section><div class="head"><h2 data-pixel="key">Key × 实际模型</h2><small>按总 Token 降序</small></div><div id="matrix" class="scroll"></div></section>
   </div>
   <footer><b>DINO / API PANEL</b><span id="foot"></span></footer>
@@ -72,6 +70,7 @@
   <div class="head"><h2 data-pixel="cache">统计口径</h2><button data-close data-icon="close" aria-label="关闭"></button></div>
   <p id="excluded"></p><p>统一看板保留入口 Key 和时间，按渠道对应的专用 Key、输入和输出量优先匹配同秒记录，再检查前后两秒。仅双向唯一时采用 Sub2API 的实际模型、用量、首字与耗时。</p>
   <p>已知转发但未匹配的保留入口用量，排除其首字及 TPS。转发专用 Key 不重复计入；其他 Sub2API Key 独立计入。两个单库页展示原始口径。</p>
+  <p>统一看板的模型、Key 和 Provider 占比图只统计 New API 用量。Provider 按渠道标签归类，无标签时用渠道名；Sub2API 页按账号平台归类。</p>
   <p>调用按日志计数。New API 统计消费与错误；Sub2API 统计用量与 HTTP 400 以上错误，排除计数探测。重试可能产生多条记录。</p>
   <p>生成时间 = 总耗时 − 首字等待。平均 TPS = 有效输出 Token 总数 ÷ 对应的生成时间总和（秒）。TPS P50 是逐笔生成速度的中位数，另排除图片和 Live 请求。缺少有效首字时间、生成时间或输出量的记录不计入 TPS。</p>
   <p>输入含缓存。New API 沿用原看板的缓存判断；Sub2API 将原始输入、缓存读取及写入相加。缺少有效样本显示为 —。</p>

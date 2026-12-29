@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {aggregate} from './merge.js';
-import {dateText,group,parseTime,resolveRange} from './public/data.js';
+import {dateText,group,parseTime,pieSectors,resolveRange} from './public/data.js';
 
 const entry = {ts:100,channel:4,kid:1,label:'入口',ok:true,model:'别名',raw:100,hits:80,writes:0,output:10,first:300,duration:8000};
 const upstream = {ts:100,kid:7,label:'上游',ok:true,model:'实际模型',raw:20,hits:80,writes:0,output:10,first:5000,duration:7500,text_sample:true};
@@ -89,4 +89,35 @@ test('输出和生成时间必须有效；P50 不混入图片，奇数样本取�
     {...sample,output:0},{...sample,text_sample:false}]));
   assert.equal(m.tps,22/4);
   assert.equal(m.p50,3);
+});
+
+test('Provider 按实际来源分配用量，入口 Key 不拆分，单库保留原始来源',()=>{
+  const relay={...entry,provider:'转发渠道'};
+  const direct={...entry,channel:5,provider:'🅾️ Opencode-Go'};
+  const sub={...upstream,provider:'openai'};
+  const other={...upstream,kid:8,provider:'opencode_go'};
+  const {providers,keys,summary}=run([relay,direct],[sub,other]);
+  assert.deepEqual(providers,[{name:'OpenCode Go',total:220},{name:'OpenAI',total:110}]);
+  assert.equal(providers.reduce((t,r)=>t+r.total,0),summary.total);
+  assert.equal(keys.find(k=>k.name==='入口').total,220);
+  assert.deepEqual(run([relay],[sub],'newapi').providers,[{name:'转发渠道',total:110}]);
+  assert.deepEqual(run([relay],[sub],'sub2api').providers,[{name:'OpenAI',total:110}]);
+  assert.deepEqual(run([relay],[]).providers,[{name:'转发渠道',total:110}]);
+});
+
+test('同一 Key 与模型可来自多个 Provider，零用量不生成扇区',()=>{
+  const u={...upstream,kid:8};
+  const s=run([],[{...u,provider:'kimi'},{...u,provider:null},{...u,raw:0,output:0,hits:0,provider:'其他'}]);
+  assert.equal(s.models.length,1);
+  assert.equal(s.keys.length,1);
+  assert.deepEqual(s.providers,[{name:'Kimi',total:110},{name:'未关联',total:110}]);
+});
+
+test('饼图给小扇区保留 1%，不改变真实用量和图例颜色顺序',()=>{
+  const sectors=pieSectors([6000,1,0,4000,2].map(total=>({total})));
+  assert.deepEqual(sectors.map(r=>r.total),[6000,1,4000,2]);
+  assert.deepEqual(sectors.map(r=>r.index),[0,1,3,4]);
+  assert.deepEqual(sectors.map(r=>r.end),[58.8,59.8,99,100]);
+  assert.deepEqual(pieSectors([{total:0}]),[]);
+  assert.deepEqual(pieSectors([{total:1},{total:99}]).map(r=>r.end),[1,100]);
 });

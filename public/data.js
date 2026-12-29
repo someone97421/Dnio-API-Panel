@@ -36,7 +36,23 @@ export function group({from,to,step,results,errors}, source) {
     for (const row of s.trend) add(points[row.bucket],row);
   }
   const rank = map => [...map.values()].map(metrics).sort((a,b) => b.total-a.total);
-  return {models:rank(models),keys:rank(keys),summary:metrics(summary),points,errors};
+  return {models:rank(models),keys:rank(keys),providers:s?.providers ?? [],summary:metrics(summary),points,errors};
+}
+
+// 小扇区先占满 1%，其余按用量比例分配；绘制和命中共用边界，标签仍取原始用量。
+export function pieSectors(rows) {
+  const sectors=rows.map(({name,total},index)=>({name,total,index})).filter(r=>r.total>0);
+  let tokens=sectors.reduce((sum,r)=>sum+r.total,0), space=100;
+  const min=Math.min(1,100/sectors.length);
+  for (const r of [...sectors].sort((a,b)=>a.total-b.total)) {
+    r.width=Math.max(min,space*r.total/tokens);
+    tokens-=r.total;
+    space-=r.width;
+  }
+  let end=0;
+  for (const r of sectors) r.end=end+=r.width;
+  if (sectors.length) sectors.at(-1).end=100;
+  return sectors;
 }
 
 export function dateText(sec,zone) {

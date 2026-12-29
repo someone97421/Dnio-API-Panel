@@ -1,4 +1,4 @@
-import {dateText,names} from './data.js';
+import {dateText,group,names,pieSectors} from './data.js';
 import {pixel} from './icons.js';
 const $ = id => document.getElementById(id);
 const colors = ['var(--green)','var(--purple)','var(--blue)','var(--coral)','var(--gold)','#49b5c9','#df85b9','#94bf69'];
@@ -12,7 +12,6 @@ const compact = n => {
 const pct = n => n == null ? '—' : `${+n.toFixed(3)}%`;
 const empty = '<div class="empty">这个时段没有记录</div>';
 let data, period, zone, source, view='usage', sort='total', order=-1;
-const topN = () => Number($('top').value.split(' ')[1]);
 
 function metrics() {
   const s = data.summary;
@@ -89,23 +88,53 @@ $('legend').onclick=e=>{
 };
 new ResizeObserver(plot).observe($('plot'));
 
-function pie(id,rows,n) {
-  const {total} = data.summary;
-  if (!total) { $(id).innerHTML=empty; return; }
-  const list=rows.slice(0,n);
-  if (rows.length>n) list.push({name:'其他',total:total-list.reduce((a,r)=>a+r.total,0)});
-  let angle=0;
-  const stops=list.map((r,i)=>`${color(i)} ${angle}% ${angle+=r.total*100/total}%`);
-  const slices=list.map((r,i)=>`<div class="slice" title="${esc(r.name)} · ${fmt(r.total)} Token${r.source?' · '+names[r.source]+' #'+esc(r.id.split(':')[1]):''}"><i style="background:${color(i)}"></i><span class="trim">${esc(r.name)}</span><b>${compact(r.total)}</b><small>${r.total && r.total/total<.0001?'&lt;0.01%':pct(Math.round(10000*r.total/total)/100)}</small></div>`).join('');
-  $(id).innerHTML=`<div class="ring" style="background:conic-gradient(${stops.join(',')})"><div class="center"><b>${compact(total)}</b><small>Token</small></div></div><div class="slices">${slices}</div>`;
+function share(value,total) {
+  const percent=value*100/total;
+  return percent>0 && percent<.01 ? '<0.01%' : pct(Math.round(percent*100)/100);
 }
-function ranks() {
-  const n=topN();
-  $('ranking').innerHTML=data.models.slice(0,n).map((m,i)=>`<div class="rank" title="${esc(m.name)} · ${fmt(m.total)} Token"><strong>${i+1}</strong><span class="trim">${esc(m.name)}</span><div class="bar"><i style="background:${color(i)};width:${100*m.total/(data.models[0].total||1)}%;min-width:${m.total?3:0}px"></i></div><b>${compact(m.total)}</b></div>`).join('') || empty;
-  $('keyCount').textContent=`Top ${n}`;
-  pie('keys',data.keys,n); pie('models',data.models,20);
+function modelPie(models,total) {
+  if (!total) { $('models').innerHTML=empty; return; }
+  const list=models.slice(0,20);
+  if (models.length>20) list.push({name:'其他',total:total-list.reduce((a,r)=>a+r.total,0)});
+  const slices=list.map((r,i)=>`<div class="slice" title="${esc(r.name)} · ${fmt(r.total)} Token"><i style="background:${color(i)}"></i><span class="trim">${esc(r.name)}</span><b>${compact(r.total)}</b><small>${esc(share(r.total,total))}</small></div>`).join('');
+  pie('models',list,total,`<b>${compact(total)}</b><small>Token</small>`,`<div class="slices">${slices}</div>`);
 }
-$('top').onchange=ranks;
+function pie(id,items,total,center,legend='') {
+  const box=$(id), rows=pieSectors(items);
+  if (!rows.length) { box.innerHTML=empty; return; }
+  const stops=rows.map((r,i)=>`${color(r.index)} ${i ? rows[i-1].end : 0}% ${r.end}%`);
+  const title=box.parentElement.querySelector('h2').textContent;
+  box.innerHTML=`<button class="ring" aria-label="${title}，点击中心查看下一项" style="background:conic-gradient(${stops.join(',')})"><span class="center">${center}</span><span class="pie-label" aria-live="polite" hidden></span></button>${legend}`;
+  const ring=box.firstElementChild, label=ring.lastElementChild;
+  let current=-1;
+  function show(i) {
+    if (current===i) return;
+    current=i;
+    label.hidden=i<0;
+    if (i<0) return;
+    const r=rows[i];
+    label.innerHTML=`<span><i style="background:${color(r.index)}"></i>${esc(r.name)}</span><b>${esc(share(r.total,total))}</b>`;
+  }
+  function point(e) {
+    const rect=ring.getBoundingClientRect(), radius=rect.width/2;
+    const x=e.clientX-rect.left-radius, y=e.clientY-rect.top-radius;
+    // 从正上方顺时针计量，与 conic-gradient 的扇区边界一致。
+    const fraction=(Math.atan2(x,-y)/(2*Math.PI)+1)%1;
+    return rows.findIndex(r=>fraction*100<r.end);
+  }
+  const clearHover=e=>{ if (e.pointerType==='mouse') show(-1); };
+  ring.onpointermove=e=>{ if (e.pointerType==='mouse' && e.target===ring) show(point(e)); };
+  ring.firstElementChild.onpointerenter=clearHover;
+  ring.onpointerleave=clearHover;
+  // 极窄扇区可通过点击圆心或用键盘逐项查看。
+  ring.onclick=e=>{
+    ring.focus({preventScroll:true});
+    const next=!e.detail || e.target!==ring ? (current+1)%rows.length : point(e);
+    show(e.pointerType==='touch' && next===current ? -1 : next);
+  };
+  ring.onblur=()=>show(-1);
+  ring.onkeydown=e=>{ if (e.key==='Escape') show(-1); };
+}
 
 const titles={name:'实际模型',total:'总 Token',calls:'请求',hit:'缓存命中',tps:'平均 TPS',p50:'TPS P50',ttft:'平均首字 (s)',elapsed:'平均耗时 (s)',input:'输入',output:'输出',hits:'缓存读取',writes:'缓存写入',raw:'原始输入',avg:'平均每次',success:'成功率',latest:'最近调用',matched:'上游匹配'};
 const cols={usage:['name','total','calls','hit','tps','ttft','input','output','hits','writes','raw','avg'],speed:['name','tps','p50','ttft','elapsed','calls','success','matched','latest'],full:Object.keys(titles)};
@@ -147,5 +176,10 @@ function matrix() {
 }
 export function render(grouped,snapshot,tz,mode) {
   data=grouped; period=snapshot; zone=tz; source=mode;
-  metrics(); plot(); ranks(); details(); matrix();
+  const shares=mode==='all' ? group(snapshot,'newapi') : grouped;
+  const {total}=shares.summary;
+  metrics(); modelPie(shares.models,total);
+  pie('keys',shares.keys,total,pixel('key'));
+  pie('providers',shares.providers,total,pixel('provider'));
+  details(); plot(); matrix();
 }

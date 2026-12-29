@@ -1,0 +1,102 @@
+/* 专业皮肤：保留同一份数据和交互，只更换视觉层。 */
+html[data-skin=pro] {
+  --ink: #1c253d;
+  --muted: #5f6c86;
+  --card: #fff;
+  --paper: #f5f7fb;
+  --edge: #dde3ef;
+  --grid: #e9edf5;
+  --track: #e9edf6;
+  --soft: #eef1ff;
+  --accent: #4356c9;
+  --series: #5169db;
+  --purple: #9b79df;
+  --blue: #399ac5;
+  --output: #7261b7;
+  --gold: #d2a066;
+  --cyan: #4aa7a7;
+  --pink: #c77da1;
+  --lime: #8b9dbb;
+  --saturation: 38%;
+  --radius: 11px;
+  --raised: 0 2px 4px #18275204;
+  --button: #485bd0;
+  --button-hover: #394bbd;
+  --selected: var(--card);
+
+  &[data-theme=night] {
+    --ink: #e6eaf7;
+    --muted: #a1aec9;
+    --card: #191f30;
+    --paper: #101523;
+    --edge: #2d364d;
+    --grid: #283146;
+    --track: #20283c;
+    --soft: #283356;
+    --accent: #acbaff;
+    --series: #8197ff;
+    --purple: #be96ef;
+    --blue: #62bddc;
+    --output: #9684df;
+    --button: #5364d5;
+    --button-hover: #485ac7;
+    --selected: #33405d;
+  }
+
+  body { background: var(--paper) }
+  header { min-height: 0; padding: 0 0 18px; border: 0; border-bottom: 1px solid var(--edge); background: none; border-radius: 0; box-shadow: none; align-items: center; gap: 12px }
+  #scene,.eyebrow { display: none }
+  .mark { width: 36px; height: 36px }
+  .brand { max-width: none; display: flex; align-items: center; gap: 22px }
+  h1 { font-size: 23px; letter-spacing: -.02em; margin: 0; font-weight: 680 }
+  .sync { font-size: 12px; padding-left: 20px; border-left: 1px solid var(--edge) }
+  #dot { width: 6px; height: 6px; box-shadow: 0 0 0 3px color-mix(in srgb,currentColor 12%,transparent) }
+  .appearance { position: static; margin-left: auto; display: flex; gap: 10px }
+  #skins,#theme,.segments { background: var(--track); border: none; padding: 3px; border-radius: 8px; box-shadow: none }
+  #skins button,#theme span,.segments button { border-radius: 6px; color: var(--muted); filter: none; opacity: 1 }
+  #skins button { padding-inline: 10px }
+  #skins button[aria-pressed=true],#theme .on,.segments [aria-pressed=true] {
+    background: var(--selected); color: var(--accent); box-shadow: 0 1px 3px #1624401a;
+  }
+  .segments [aria-pressed=true] .ico { color: inherit }
+  .tools { margin: 16px 0 }
+  .control,.primary,input,select,.row button,#choices button,.scroll,#tooltip { border-radius: 7px; box-shadow: none }
+  .primary { background: var(--button); border-color: var(--button) }
+  @media (hover:hover) {
+    .primary:enabled:hover { background: var(--button-hover); border-color: var(--button-hover) }
+    #theme:hover span:not(.on) { color: var(--accent) }
+  }
+
+  .kname { color: var(--muted); font-size: 13px; font-weight: 550; gap: 6px }
+  .kname .ico { color: var(--tone); width: 16px; height: 16px }
+  .num { font-weight: 650; letter-spacing: -.035em }
+  .num em { font-weight: 550 }
+  .metric small { font-family: inherit }
+  h2 { font-size: 16px; font-weight: 640; gap: 8px }
+  h2 .ico { color: var(--accent); width: 18px; height: 18px }
+  .compact .center { width: 73% }
+  .compact .center .ico { width: 19cqw; height: 19cqw; color: var(--muted); stroke-width: 1.5 }
+  .head { margin-bottom: 12px }
+  .compact { gap: 12px }
+  th,td { padding: 10px 12px }
+  dialog,#tooltip { box-shadow: 0 10px 42px #10172d24 }
+  dialog::backdrop { background: #0d142766; backdrop-filter: none }
+  footer b { color: var(--muted); letter-spacing: 1px; font-family: inherit; font-weight: 600 }
+
+  @media (max-width: 680px) {
+    header { padding-bottom: 12px; gap: 8px }
+    .mark { width: 28px; height: 28px }
+    .brand { display: grid; gap: 3px }
+    h1 { font-size: 19px }
+    .sync { padding: 0; border: none; font-size: 11px; gap: 5px }
+    .appearance { gap: 5px }
+    #skins button { padding-inline: 5px }
+    .tools { margin: 12px 0 }
+    .compact h2 { font-size: clamp(12px,3.7vw,15px) }
+    th,td { padding: 9px }
+  }
+  @media (max-width: 400px) {
+    .mark { display: none }
+    .kname { font-size: 12px }
+  }
+}

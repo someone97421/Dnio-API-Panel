@@ -1,4 +1,4 @@
-import {icon,pixel} from './icons.js';
+import {icon,glyph} from './icons.js';
 import {dateText,group,names,parseTime,resolveRange} from './data.js';
 import {render} from './charts.js';
 import {showTreasure} from './treasure.js';
@@ -11,7 +11,7 @@ let range='today', source='all', zone=localStorage.dinoZone||'cn', minutes=Numbe
 let snapshot, timer, last=0, request;
 const stamp = t => dateText(t,zone);
 for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon));
-for (const el of document.querySelectorAll('[data-pixel]')) el.insertAdjacentHTML('afterbegin',pixel(el.dataset.pixel));
+for (const el of document.querySelectorAll('[data-pixel]')) el.insertAdjacentHTML('afterbegin',glyph(el.dataset.pixel));
 for (const el of document.querySelectorAll('[data-close]')) el.onclick=()=>el.closest('dialog').close();
 for (const dlg of document.querySelectorAll('dialog')) dlg.onclick=e=>{
   const r=dlg.getBoundingClientRect();
@@ -20,11 +20,26 @@ for (const dlg of document.querySelectorAll('dialog')) dlg.onclick=e=>{
 function theme(night) {
   document.documentElement.dataset.theme=localStorage.dinoTheme=night?'night':'day';
   $('scene').src=night?'art.svg#night':'art.svg';
-  $('theme').innerHTML=['sun','moon'].map((id,i)=>`<span class="${i===+night?'on':''}">${pixel(id)}</span>`).join('');
+  $('theme').innerHTML=['sun','moon'].map((id,i)=>`<span class="${i===+night?'on':''}">${glyph(id)}</span>`).join('');
   $('theme').setAttribute('aria-pressed',night);
 }
 $('theme').onclick=()=>theme(localStorage.dinoTheme!=='night');
 theme(localStorage.dinoTheme==='night');
+let total;
+function treasure(value) {
+  total=value;
+  showTreasure($('treasure'),document.documentElement.dataset.skin==='pixel' ? total : null);
+}
+function skin(value) {
+  document.documentElement.dataset.skin=localStorage.dinoSkin=value;
+  for (const b of $('skins').children) b.setAttribute('aria-pressed',b.dataset.style===value);
+  treasure(total);
+}
+$('skins').onclick=e=>{
+  const b=e.target.closest('button');
+  if (b && b.getAttribute('aria-pressed')!=='true') skin(b.dataset.style);
+};
+skin(document.documentElement.dataset.skin);
 $('info').onclick=()=>$('explain').showModal();
 $('sources').onclick=e=>{
   const b=e.target.closest('button'); if(!b) return;
@@ -41,11 +56,11 @@ function draw() {
   const zoneName=zone==='cn'?'北京时间':'浏览器时间';
   warn(errors.length ? `${errors.map(n=>names[n]).join('、')} 查询失败，统一统计已暂停。可切换到可用数据源或手动刷新。` : '');
   $('updated').textContent=`${zoneName} · ${stamp(at/1000).slice(11)} 更新`;
-  $('treasure').hidden=$('board').hidden=!results[source];
+  $('board').hidden=!results[source];
   $('excluded').textContent=$('foot').textContent='';
-  if (!results[source]) return;
+  if (!results[source]) return treasure(null);
   const data=group(snapshot,source), s=data.summary;
-  showTreasure($('treasure'),s.total);
+  treasure(s.total);
   const coverage=source==='all'?`上游匹配 ${s.matched} / ${s.forwarded}`:`${names[source]} 原始记录`;
   $('excluded').textContent=coverage;
   $('foot').textContent=coverage;
@@ -133,7 +148,7 @@ function choose(value,tz) {
     recent.unshift([from,to]); recent.splice(4);
     localStorage.dinoRecent=JSON.stringify(recent);
   }
-  $('dates').close(); snapshot=null; $('treasure').hidden=$('board').hidden=true;
+  $('dates').close(); snapshot=null; $('board').hidden=true; treasure(null);
   $('foot').textContent=$('excluded').textContent='';
   refresh();
 }

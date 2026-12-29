@@ -4,19 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Dino · API 用量看板</title>
-  <link rel="icon" href="data:,">
-  <script>document.documentElement.dataset.theme=localStorage.dinoTheme||'day'</script>
+  <link rel="icon" type="image/svg+xml" href="coin.svg">
+  <script>
+    document.documentElement.dataset.theme=localStorage.dinoTheme||'day';
+    document.documentElement.dataset.skin=localStorage.dinoSkin==='pro'?'pro':'pixel';
+  </script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="pro.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
 <main>
   <header>
     <img id="scene" src="art.svg" alt="在草地上抱着电脑的小恐龙">
+    <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+      <path fill="var(--series)" d="M3 9 18 1l15 8-15 8z"/>
+      <path fill="var(--purple)" d="m3 13 15 8 15-8v6l-15 8-15-8z"/>
+      <path fill="var(--series)" d="m3 23 15 8 15-8v5l-15 8-15-8z"/>
+    </svg>
     <div class="brand"><div class="eyebrow"><i></i>DINO / API PANEL</div><h1>API 用量看板</h1>
     <div class="sync"><i id="dot"></i><span id="updated" role="status">正在连接数据源…</span></div></div>
     <div id="treasure" hidden></div>
-    <button id="theme" title="切换日夜配色" aria-label="切换日夜配色"></button>
+    <div class="appearance">
+      <div id="skins" role="group" aria-label="看板皮肤">
+        <button data-style="pixel" title="像素恐龙">像素</button><button data-style="pro" title="专业版">专业</button>
+      </div>
+      <button id="theme" title="切换日夜配色" aria-label="切换日夜配色"></button>
+    </div>
   </header>
   <div class="tools">
     <nav id="sources" aria-label="数据来源" class="segments">

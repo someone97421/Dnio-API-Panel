@@ -1,8 +1,8 @@
 import {dateText,group,names,pieSectors} from './data.js';
-import {pixel} from './icons.js';
+import {glyph} from './icons.js';
 const $ = id => document.getElementById(id);
-const colors = ['var(--green)','var(--purple)','var(--blue)','var(--coral)','var(--gold)','#49b5c9','#df85b9','#94bf69'];
-const color = i => colors[i] || `hsl(${(i*137)%360} 55% 60%)`;
+const colors = ['var(--series)','var(--purple)','var(--blue)','var(--output)','var(--gold)','var(--cyan)','var(--pink)','var(--lime)'];
+const color = i => colors[i] || `hsl(${(i*137)%360} var(--saturation) 60%)`;
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const fmt = n => n.toLocaleString('en-US');
 const compact = n => {
@@ -27,7 +27,7 @@ function metrics() {
     data.points.forEach((p,j) => bins[Math.floor(j*bins.length/data.points.length)] += p[key]);
     const max = Math.max(...bins,1);
     const d = bins.map((n,j)=>`${j*100/Math.max(1,bins.length-1)},${29-n*26/max}`).join(' ');
-    return `<div class="metric" style="--tone:${color(i)}" title="${fmt(s[key])}"><div class="kname">${pixel(id)}${title}</div>
+    return `<div class="metric" style="--tone:${color(i)}" title="${fmt(s[key])}"><div class="kname">${glyph(id)}${title}</div>
       <div class="num">${value.replace(/([KMBT%])$/,'<em>$1</em>')}</div><small>${hint}</small>
       <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,32 ${d} 100,32" fill="currentColor" opacity=".13"/><polyline points="${d}" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></div>`;
   }).join('');
@@ -48,7 +48,7 @@ function plot() {
   const tick = Math.ceil(Math.ceil(max/4/pow)*pow);
   const x = i => left + i*(right-left)/Math.max(1,p.length-1);
   const y = v => base - v/(tick*4)*(base-13);
-  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Token 趋势"><defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--green)" stop-opacity=".34"/><stop offset="1" stop-color="var(--green)" stop-opacity=".025"/></linearGradient></defs>`;
+  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Token 趋势"><defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--series)" stop-opacity=".34"/><stop offset="1" stop-color="var(--series)" stop-opacity=".025"/></linearGradient></defs>`;
   for (let i=0;i<=4;i++) {
     const v=tick*i;
     svg+=`<path d="M${left} ${y(v)}H${right}" stroke="var(--grid)" stroke-dasharray="4 4"/><text x="${left-9}" y="${y(v)+4}" text-anchor="end">${compact(v)}</text>`;
@@ -99,21 +99,51 @@ function modelPie(models,total) {
   const slices=list.map((r,i)=>`<div class="slice" title="${esc(r.name)} · ${fmt(r.total)} Token"><i style="background:${color(i)}"></i><span class="trim">${esc(r.name)}</span><b>${compact(r.total)}</b><small>${esc(share(r.total,total))}</small></div>`).join('');
   pie('models',list,total,`<b>${compact(total)}</b><small>Token</small>`,`<div class="slices">${slices}</div>`);
 }
+// 用同一组百分比边界描出选区。低分辨率画布只在像素皮肤下按最近邻放大。
+function highlight(canvas,start,end,tone) {
+  const pixel=document.documentElement.dataset.skin==='pixel';
+  const scale=pixel ? 1 : 4;
+  canvas.width=canvas.height=108*scale;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  ctx.translate(54,54);
+  const ring=canvas.parentElement;
+  const inner=50*ring.firstElementChild.getBoundingClientRect().width/ring.getBoundingClientRect().width;
+  const a=(start-25)*Math.PI/50, b=(end-25)*Math.PI/50;
+  ctx.arc(0,0,51,a,b);
+  if (end-start===100) ctx.moveTo(0,-inner+1);
+  ctx.arc(0,0,inner-1,b,a,true);
+  ctx.closePath();
+  ctx.lineJoin='round';
+  ctx.strokeStyle=pixel ? '#10282e' : getComputedStyle(ring).getPropertyValue('--card');
+  ctx.lineWidth=pixel ? 5 : 2;
+  ctx.stroke();
+  if (pixel) {
+    ctx.strokeStyle='#fff4bc';
+    ctx.lineWidth=2.5;
+    ctx.stroke();
+  }
+  ctx.fillStyle=tone;
+  ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.16)';
+  ctx.fill();
+}
 function pie(id,items,total,center,legend='') {
   const box=$(id), rows=pieSectors(items);
   if (!rows.length) { box.innerHTML=empty; return; }
   const stops=rows.map((r,i)=>`${color(r.index)} ${i ? rows[i-1].end : 0}% ${r.end}%`);
   const title=box.parentElement.querySelector('h2').textContent;
-  box.innerHTML=`<button class="ring" aria-label="${title}，点击中心查看下一项" style="background:conic-gradient(${stops.join(',')})"><span class="center">${center}</span><span class="pie-label" aria-live="polite" hidden></span></button>${legend}`;
-  const ring=box.firstElementChild, label=ring.lastElementChild;
+  box.innerHTML=`<button class="ring" aria-label="${title}，点击中心查看下一项" style="background:conic-gradient(${stops.join(',')})"><span class="center">${center}</span><canvas class="highlight" aria-hidden="true" hidden></canvas><span class="pie-label" aria-live="polite" hidden></span></button>${legend}`;
+  const ring=box.firstElementChild, label=ring.lastElementChild, canvas=label.previousElementSibling;
   let current=-1;
   function show(i) {
     if (current===i) return;
     current=i;
-    label.hidden=i<0;
+    canvas.hidden=label.hidden=i<0;
     if (i<0) return;
     const r=rows[i];
     label.innerHTML=`<span><i style="background:${color(r.index)}"></i>${esc(r.name)}</span><b>${esc(share(r.total,total))}</b>`;
+    highlight(canvas,i ? rows[i-1].end : 0,r.end,getComputedStyle(label.querySelector('i')).backgroundColor);
   }
   function point(e) {
     const rect=ring.getBoundingClientRect(), radius=rect.width/2;
@@ -179,7 +209,7 @@ export function render(grouped,snapshot,tz,mode) {
   const shares=mode==='all' ? group(snapshot,'newapi') : grouped;
   const {total}=shares.summary;
   metrics(); modelPie(shares.models,total);
-  pie('keys',shares.keys,total,pixel('key'));
-  pie('providers',shares.providers,total,pixel('provider'));
+  pie('keys',shares.keys,total,glyph('key'));
+  pie('providers',shares.providers,total,glyph('provider'));
   details(); plot(); matrix();
 }

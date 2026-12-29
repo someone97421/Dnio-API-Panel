@@ -102,10 +102,15 @@ function fillMountain(svg,level) {
 let mountainObserver;
 
 export function showTreasure(el,total) {
+  mountainObserver?.disconnect();
+  if (total == null) {
+    el.hidden=true;
+    el.replaceChildren();
+    return;
+  }
   const label=total.toLocaleString('en-US');
   el.title=`总 Token：${label}`;
   el.setAttribute('aria-label',el.title);
-  mountainObserver?.disconnect();
   const level=tier(total);
   el.classList.toggle('rich',level>=4);
   el.innerHTML=score(label);

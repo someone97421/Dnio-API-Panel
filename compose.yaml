@@ -1,0 +1,19 @@
+services:
+  panel:
+    image: node:22-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: [node, server.js]
+    volumes:
+      - .:/app:ro
+    env_file: .env
+    ports:
+      - "${LAN_IP}:34880:8080"
+    networks: [newapi, sub2api]
+networks:
+  newapi:
+    external: true
+    name: newapi_new-api-network
+  sub2api:
+    external: true
+    name: sub2api_sub2api-network
